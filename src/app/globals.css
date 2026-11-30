@@ -1,0 +1,103 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-playfair), ui-serif, Georgia, serif;
+
+  /* Paleta Resort & Litoral — Costa Azul - Villa Carneiros */
+  --color-ocean-950: #081833;
+  --color-ocean-900: #0F2C59;
+  --color-ocean-800: #163C77;
+  --color-ocean-700: #1E4E96;
+  --color-ocean-100: #E8EFF8;
+  --color-ocean-50: #F3F7FC;
+
+  --color-sand-50: #FAF8F5;
+  --color-sand-100: #F4EFE6;
+  --color-sand-200: #E8DFCE;
+  --color-sand-300: #D8CBB3;
+  --color-sand-700: #5E5648;
+  --color-sand-800: #433D33;
+  --color-sand-900: #26221C;
+
+  --color-lagoon-600: #0D9488;
+  --color-lagoon-500: #14B8A6;
+  --color-lagoon-100: #CCFBF1;
+  --color-lagoon-50: #F0FDFA;
+
+  --color-gold-600: #A8833D;
+  --color-gold-500: #C5A059;
+  --color-gold-100: #F9F2E2;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: var(--color-sand-50);
+  color: var(--color-sand-900);
+}
+
+/* Customização sofisticada do react-day-picker v9 */
+.rdp-villa {
+  --rdp-accent-color: #0F2C59;
+  --rdp-accent-background-color: #E8EFF8;
+  --rdp-range_middle-background-color: #E8EFF8;
+  --rdp-range_middle-color: #0F2C59;
+  --rdp-day-height: 40px;
+  --rdp-day-width: 40px;
+  --rdp-day_button-height: 38px;
+  --rdp-day_button-width: 38px;
+  --rdp-day_button-border-radius: 10px;
+  margin: 0;
+  font-size: 0.875rem;
+}
+
+.rdp-villa .rdp-month_caption {
+  font-family: var(--font-playfair), serif;
+  font-weight: 700;
+  color: #0F2C59;
+  text-transform: capitalize;
+  margin-bottom: 0.5rem;
+}
+
+.rdp-villa .rdp-weekday {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: #5E5648;
+  text-transform: uppercase;
+}
+
+.rdp-villa .rdp-disabled {
+  opacity: 0.35;
+}
+
+.rdp-villa .rdp-blocked-night .rdp-day_button {
+  background-color: #F4EFE6;
+  color: #9C9283;
+  text-decoration: line-through;
+  cursor: not-allowed;
+}
+
+.rdp-villa .rdp-selected .rdp-day_button,
+.rdp-villa .rdp-range_start .rdp-day_button,
+.rdp-villa .rdp-range_end .rdp-day_button {
+  background-color: #0F2C59;
+  color: #FFFFFF;
+  font-weight: 600;
+}
+
+.rdp-villa .rdp-range_middle .rdp-day_button {
+  background-color: #E8EFF8;
+  color: #0F2C59;
+  border-radius: 0;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}

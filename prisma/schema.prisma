@@ -1,0 +1,107 @@
+// ============================================================================
+// Prisma Schema — Costa Azul - Villa Carneiros
+// Banco: PostgreSQL (Neon / Supabase)
+// ============================================================================
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+/// Origem da reserva ou bloqueio no Channel Manager (Sincronização 3 vias)
+enum BookingSource {
+  DIRECT_SITE  // Reserva feita diretamente neste site
+  AIRBNB       // Evento importado via feed iCal do Airbnb
+  BOOKING      // Evento importado via feed iCal da Booking.com
+  MANUAL_BLOCK // Bloqueio manual feito pelo proprietário no painel /admin
+}
+
+/// Ciclo de vida da reserva (inclui trava temporária de 30 min contra concorrência)
+enum ReservationStatus {
+  PENDING_PAYMENT // Trava ativa por 30 min aguardando pagamento
+  CONFIRMED       // Pagamento aprovado ou evento confirmado de OTA / bloqueio manual
+  CANCELLED       // Cancelada manualmente, recusada ou removida do feed iCal
+  EXPIRED         // Janela de 30 min expirou sem confirmação de pagamento
+}
+
+/// Meio de pagamento selecionado no Checkout Transparente / Gateway
+enum PaymentMethod {
+  PIX
+  CREDIT_CARD
+  CHECKOUT_PRO
+  MANUAL
+}
+
+/// Status do histórico de sincronização do Channel Manager
+enum SyncStatus {
+  SUCCESS
+  ERROR
+  SKIPPED
+}
+
+/// Tabela unificada de Reservas e Datas Bloqueadas (Single Source of Truth)
+model Reservation {
+  id              String            @id @default(cuid())
+  /// Código amigável exibido ao hóspede e no comprovante (ex: VC-2611-A4F9)
+  code            String            @unique
+  /// Data de Check-in (armazenada como DATE sem hora, ex: 2026-12-20)
+  startDate       DateTime          @db.Date
+  /// Data de Check-out (exclusiva da última noite — permite novo check-in no mesmo dia)
+  endDate         DateTime          @db.Date
+  source          BookingSource     @default(DIRECT_SITE)
+  status          ReservationStatus @default(PENDING_PAYMENT)
+  /// Identificador único externo para idempotência na importação iCal (ex: AIRBNB::<uid>)
+  externalUid     String?           @unique
+
+  // Dados do hóspede (obrigatórios para Pix/NF e cadastro na portaria do Villa Carneiros)
+  guestName       String
+  guestEmail      String?
+  guestPhone      String?
+  guestCpf        String?
+  guestsCount     Int               @default(2)
+
+  // Detalhamento financeiro (em BRL)
+  nightsCount     Int               @default(1)
+  subtotalAmount  Decimal           @default(0) @db.Decimal(10, 2)
+  cleaningFee     Decimal           @default(0) @db.Decimal(10, 2)
+  discountAmount  Decimal           @default(0) @db.Decimal(10, 2)
+  totalAmount     Decimal           @default(0) @db.Decimal(10, 2)
+
+  // Dados do Gateway de Pagamento (Mercado Pago / Stripe / Sandbox)
+  paymentProvider String?
+  paymentMethod   PaymentMethod?
+  paymentId       String?           @unique
+  paymentUrl      String?           @db.Text
+  pixQrCode       String?           @db.Text
+  pixQrCodeBase64 String?           @db.Text
+
+  /// Prazo limite da trava de concorrência (now + 30 min para reservas PENDING_PAYMENT)
+  expiresAt       DateTime?
+  notes           String?           @db.Text
+
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+
+  @@index([startDate, endDate])
+  @@index([status, expiresAt])
+  @@index([source, status])
+}
+
+/// Auditoria das execuções de sincronização iCal (Cron a cada 15 min ou botão manual)
+model SyncLog {
+  id             String        @id @default(cuid())
+  source         BookingSource
+  status         SyncStatus
+  eventsFound    Int           @default(0)
+  eventsUpserted Int           @default(0)
+  eventsRemoved  Int           @default(0)
+  message        String?       @db.Text
+  syncedAt       DateTime      @default(now())
+
+  @@index([syncedAt])
+}
