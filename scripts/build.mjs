@@ -11,18 +11,28 @@ const nextTypesDir = path.join(rootDir, ".next", "types");
 const outDir = path.join(rootDir, "out");
 
 function runCommand(command, args) {
-  const result = spawnSync(command, args, {
-    cwd: rootDir,
-    stdio: "inherit",
-    shell: process.platform === "win32",
-    env: process.env,
-  });
+  const result =
+    process.platform === "win32"
+      ? spawnSync("cmd.exe", ["/d", "/s", "/c", `${command} ${args.join(" ")}`], {
+          cwd: rootDir,
+          stdio: "inherit",
+          env: process.env,
+        })
+      : spawnSync(command, args, {
+          cwd: rootDir,
+          stdio: "inherit",
+          env: process.env,
+        });
 
   if (result.error) {
     throw result.error;
   }
   if (result.status !== 0) {
-    process.exit(result.status ?? 1);
+    const err = new Error(
+      `Command "${command} ${args.join(" ")}" failed with exit code ${result.status ?? 1}`
+    );
+    err.exitCode = result.status ?? 1;
+    throw err;
   }
 }
 
@@ -30,7 +40,7 @@ let apiStashed = false;
 
 try {
   // Em build estático (GitHub Pages), rotas dinâmicas em src/app/api não são suportadas por `output: "export"`.
-  // Movemos temporariamente src/app/api fora de src/app durante o build e restauramos ao final.
+  // Movemos temporariamente src/app/api fora de src/app durante o build e restauramos no finally.
   if (isGithubActions && fs.existsSync(apiDir)) {
     fs.mkdirSync(stashRoot, { recursive: true });
     if (fs.existsSync(stashedApiDir)) {
@@ -51,6 +61,12 @@ try {
   if (isGithubActions && fs.existsSync(outDir)) {
     fs.writeFileSync(path.join(outDir, ".nojekyll"), "");
   }
+} catch (error) {
+  console.error(error instanceof Error ? error.message : error);
+  process.exitCode =
+    typeof error === "object" && error && "exitCode" in error
+      ? Number(error.exitCode) || 1
+      : 1;
 } finally {
   if (apiStashed && fs.existsSync(stashedApiDir)) {
     fs.renameSync(stashedApiDir, apiDir);
