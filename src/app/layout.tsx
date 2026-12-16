@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Playfair_Display, Plus_Jakarta_Sans } from "next/font/google";
 import { PROPERTY_CONFIG } from "@/config/property";
+import { withBasePath } from "@/lib/base-path";
 import "react-day-picker/style.css";
 import "./globals.css";
 
@@ -36,7 +37,7 @@ export const metadata: Metadata = {
     locale: "pt_BR",
     images: [
       {
-        url: PROPERTY_CONFIG.photos[0]?.url || "",
+        url: withBasePath(PROPERTY_CONFIG.photos[0]?.url || ""),
         alt: PROPERTY_CONFIG.identity.name,
       },
     ],

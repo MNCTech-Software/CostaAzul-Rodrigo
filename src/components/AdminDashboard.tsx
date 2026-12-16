@@ -22,6 +22,7 @@ import {
   XCircle,
 } from "lucide-react";
 import { PROPERTY_CONFIG } from "@/config/property";
+import { IS_STATIC_PREVIEW } from "@/lib/base-path";
 import { formatBRL, formatDateBR } from "@/lib/pricing";
 
 interface AdminReservation {
@@ -136,15 +137,22 @@ export function AdminDashboard() {
   }, []);
 
   useEffect(() => {
+    if (IS_STATIC_PREVIEW) {
+      setAuthChecked(true);
+      return;
+    }
     const checkSession = async () => {
       try {
         const res = await fetch("/api/admin/auth", { cache: "no-store" });
+        if (!res.ok) return;
         const data = await res.json();
         setAuthenticated(Boolean(data.authenticated));
         setAdminConfigured(data.adminConfigured !== false);
         if (data.authenticated) {
           loadDashboardData();
         }
+      } catch {
+        // Servidor de API indisponível
       } finally {
         setAuthChecked(true);
       }
@@ -295,6 +303,43 @@ export function AdminDashboard() {
     return (
       <div className="min-h-screen bg-sand-50 flex items-center justify-center">
         <Loader2 className="w-7 h-7 animate-spin text-ocean-900" />
+      </div>
+    );
+  }
+
+  // Tela de aviso na prévia estática (GitHub Pages)
+  if (IS_STATIC_PREVIEW) {
+    return (
+      <div className="min-h-screen bg-sand-50 flex items-center justify-center p-4">
+        <div className="w-full max-w-md bg-white rounded-3xl border border-sand-200 shadow-lg p-7 space-y-5">
+          <div className="flex items-center gap-3">
+            <div className="w-11 h-11 rounded-2xl bg-ocean-900 text-white flex items-center justify-center">
+              <Lock className="w-5 h-5 text-gold-100" />
+            </div>
+            <div>
+              <span className="text-[11px] font-bold uppercase tracking-widest text-lagoon-600 block">
+                Prévia Estática • GitHub Pages
+              </span>
+              <h1 className="font-serif text-xl font-bold text-ocean-900">
+                {PROPERTY_CONFIG.identity.name}
+              </h1>
+            </div>
+          </div>
+
+          <p className="text-sm text-sand-700 leading-relaxed">
+            O <strong>Painel do Anfitrião</strong> depende do backend full-stack
+            (autenticação, banco PostgreSQL e sincronização iCal) e fica
+            disponível quando o projeto é publicado com servidor Node/Vercel.
+          </p>
+
+          <Link
+            href="/"
+            className="w-full inline-flex items-center justify-center gap-2 bg-ocean-900 hover:bg-ocean-800 text-white font-semibold text-sm py-3 px-4 rounded-xl transition"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            <span>Voltar para a prévia do site</span>
+          </Link>
+        </div>
       </div>
     );
   }

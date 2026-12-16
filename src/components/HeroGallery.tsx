@@ -14,6 +14,7 @@ import {
   Navigation,
 } from "lucide-react";
 import { PROPERTY_CONFIG } from "@/config/property";
+import { withBasePath } from "@/lib/base-path";
 
 export function HeroGallery() {
   const { identity, photos, externalLinks } = PROPERTY_CONFIG;
@@ -161,7 +162,7 @@ export function HeroGallery() {
               className="relative md:col-span-2 md:row-span-2 overflow-hidden group text-left cursor-pointer focus:outline-none"
             >
               <img
-                src={coverPhoto.url}
+                src={withBasePath(coverPhoto.url)}
                 alt={coverPhoto.alt}
                 className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
               />
@@ -186,7 +187,7 @@ export function HeroGallery() {
               className="hidden md:block relative overflow-hidden group cursor-pointer focus:outline-none"
             >
               <img
-                src={photo.url}
+                src={withBasePath(photo.url)}
                 alt={photo.alt}
                 className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
               />
@@ -219,7 +220,7 @@ export function HeroGallery() {
             className="shrink-0 w-24 h-18 rounded-xl overflow-hidden border border-sand-200 relative"
           >
             <img
-              src={photo.url}
+              src={withBasePath(photo.url)}
               alt={photo.alt}
               className="w-full h-full object-cover"
             />
@@ -283,7 +284,7 @@ export function HeroGallery() {
                 initial={{ opacity: 0.4, scale: 0.98 }}
                 animate={{ opacity: 1, scale: 1 }}
                 transition={{ duration: 0.25 }}
-                src={sortedPhotos[lightboxIndex]?.url}
+                src={withBasePath(sortedPhotos[lightboxIndex]?.url || "")}
                 alt={sortedPhotos[lightboxIndex]?.alt}
                 className="max-h-[70vh] max-w-full rounded-2xl object-contain shadow-2xl"
               />
@@ -320,7 +321,7 @@ export function HeroGallery() {
                     }`}
                   >
                     <img
-                      src={p.url}
+                      src={withBasePath(p.url)}
                       alt={p.alt}
                       className="w-full h-full object-cover"
                     />

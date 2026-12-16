@@ -25,6 +25,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { PROPERTY_CONFIG } from "@/config/property";
+import { IS_STATIC_PREVIEW } from "@/lib/base-path";
 import {
   calculateStayPrice,
   formatBRL,
@@ -98,6 +99,10 @@ export function BookingWidget({
   const [simulatingSandbox, setSimulatingSandbox] = useState(false);
 
   const fetchAvailability = useCallback(async () => {
+    if (IS_STATIC_PREVIEW) {
+      setLoadingAvailability(false);
+      return;
+    }
     setLoadingAvailability(true);
     try {
       const res = await fetch("/api/availability", { cache: "no-store" });
@@ -252,7 +257,7 @@ export function BookingWidget({
 
   // Polling leve a cada 5s para detectar confirmação instantânea de Pix via Webhook
   useEffect(() => {
-    if (!checkoutData || checkoutData.confirmed) return;
+    if (IS_STATIC_PREVIEW || !checkoutData || checkoutData.confirmed) return;
 
     const poll = setInterval(async () => {
       try {
@@ -294,6 +299,36 @@ export function BookingWidget({
     try {
       const startIso = formatLocalDateToIso(range.from);
       const endIso = formatLocalDateToIso(range.to);
+
+      if (IS_STATIC_PREVIEW) {
+        const previewCode = `VC-DEMO-${Math.random()
+          .toString(36)
+          .slice(2, 6)
+          .toUpperCase()}`;
+        const expiresAt = new Date(
+          Date.now() + (pricing.holdExpirationMinutes || 30) * 60 * 1000
+        ).toISOString();
+
+        setCheckoutData({
+          reservationCode: previewCode,
+          expiresAt,
+          totalAmount: priceBreakdown.totalAmount,
+          startDate: startIso,
+          endDate: endIso,
+          nights: priceBreakdown.nights,
+          payment: {
+            provider: "preview",
+            method: paymentMethod,
+            pixQrCode:
+              paymentMethod === "PIX"
+                ? `00020126580014BR.GOV.BCB.PIX0136COSTA-AZUL-VILLA-CARNEIROS-PREVIEW5204000053039865802BR5925COSTA AZUL VILLA CARNEIROS6009TAMANDARE62070503${previewCode}6304DEMO`
+                : undefined,
+            isSandbox: true,
+          },
+        });
+        setStep("payment");
+        return;
+      }
 
       const response = await fetch("/api/checkout", {
         method: "POST",
@@ -350,6 +385,10 @@ export function BookingWidget({
 
   const handleSimulateSandboxApproval = async () => {
     if (!checkoutData) return;
+    if (IS_STATIC_PREVIEW) {
+      setCheckoutData((prev) => (prev ? { ...prev, confirmed: true } : prev));
+      return;
+    }
     setSimulatingSandbox(true);
     try {
       const res = await fetch(`/api/reservations/${checkoutData.reservationCode}`, {
@@ -767,7 +806,11 @@ export function BookingWidget({
 
               <div className="flex flex-col gap-2 pt-2">
                 <Link
-                  href={`/reserva/${checkoutData.reservationCode}`}
+                  href={
+                    IS_STATIC_PREVIEW
+                      ? "/reserva/demo"
+                      : `/reserva/${checkoutData.reservationCode}`
+                  }
                   className="w-full bg-ocean-900 hover:bg-ocean-800 text-white font-semibold text-xs py-3 rounded-xl transition text-center"
                 >
                   Ver Comprovante Completo
@@ -885,7 +928,11 @@ export function BookingWidget({
 
               <div className="flex items-center justify-between text-xs pt-1">
                 <Link
-                  href={`/reserva/${checkoutData.reservationCode}`}
+                  href={
+                    IS_STATIC_PREVIEW
+                      ? "/reserva/demo"
+                      : `/reserva/${checkoutData.reservationCode}`
+                  }
                   className="text-ocean-900 font-semibold underline"
                 >
                   Acompanhar página da reserva
